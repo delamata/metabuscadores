@@ -40,6 +40,25 @@ var CVC = (() => {
   // `rival` ({ nome, re }) e a agencia com quem a CVC e comparada (Decolar).
   // E localizada pelo nome OU pelo id do agente, porque cada site a chama de
   // um jeito (Skyscanner: id curto + nome; Kayak: codigo + displayName).
+  // Link da oferta como o proprio site entrega (o mesmo do botao "Ver oferta"
+  // / "Ir ao site"). Skyscanner: items[].url; Kayak (traduzido em doKayak): url.
+  // Pode vir relativo ("/book/flight?..."); o coletor completa com o dominio.
+  function linkDaOpcao(po) {
+    if (!po) return null;
+    const it = (po.items || []).find((i) => i && typeof i.url === "string" && i.url);
+    const u = po.url || po.deepLink || (it && it.url) || null;
+    return typeof u === "string" && u ? u : null;
+  }
+
+  // Completa um link relativo com o endereco da pagina e so aceita http(s).
+  function linkAbsoluto(u, base) {
+    if (!u) return null;
+    try {
+      const x = new URL(u, base);
+      return /^https?:$/.test(x.protocol) ? x.href : null;
+    } catch (e) { return null; }
+  }
+
   function contaPorCia(payloads, agente, rival) {
     const vistos = new Map();
     const agentesNomes = {};
@@ -59,7 +78,8 @@ var CVC = (() => {
         const geral = min(opcoes.map((po) => po.price.amount));
         let reg = vistos.get(rid);
         if (!reg) {
-          reg = { cias: ciasDoItinerario(r), agente: null, geral, precos: {}, maiores: {}, rival: null };
+          reg = { cias: ciasDoItinerario(r), agente: null, geral, precos: {}, maiores: {}, rival: null,
+                  links: {}, link_agente: null, link_rival: null };
           vistos.set(rid, reg);
         }
         reg.geral = Math.min(reg.geral, geral);
@@ -68,14 +88,17 @@ var CVC = (() => {
         // muda nenhum numero que ja existia (e ainda nao tem par no Python).
         for (const po of opcoes)
           for (const a of po.agentIds || []) {
-            if (reg.precos[a] === undefined || po.price.amount < reg.precos[a])
+            if (reg.precos[a] === undefined || po.price.amount < reg.precos[a]) {
               reg.precos[a] = po.price.amount;
+              reg.links[a] = linkDaOpcao(po) || reg.links[a] || null;
+            }
             if (reg.maiores[a] === undefined || po.price.amount > reg.maiores[a])
               reg.maiores[a] = po.price.amount;
           }
         if (precosAg.length) {
           const menor = min(precosAg);
           reg.agente = reg.agente === null ? menor : Math.min(reg.agente, menor);
+          reg.link_agente = reg.links[agente] || reg.link_agente;
         }
       }
     }
@@ -91,8 +114,10 @@ var CVC = (() => {
     const frente = { cvc: 0, rival: 0, empate: 0 };
     for (const reg of vistos.values()) {
       for (const a of idsRival)
-        if (reg.precos[a] !== undefined && (reg.rival === null || reg.precos[a] < reg.rival))
+        if (reg.precos[a] !== undefined && (reg.rival === null || reg.precos[a] < reg.rival)) {
           reg.rival = reg.precos[a];
+          reg.link_rival = reg.links[a] || null;
+        }
       if (reg.agente !== null && reg.rival !== null) {
         if (reg.agente < reg.rival) frente.cvc += 1;
         else if (reg.agente > reg.rival) frente.rival += 1;
@@ -147,10 +172,12 @@ var CVC = (() => {
         else if (reg.agente > reg.rival) placar.rival += 1;
         else placar.empate += 1;
         if (!par || reg.agente < par.cvc || (reg.agente === par.cvc && reg.rival < par.rival))
-          par = { cvc: reg.agente, rival: reg.rival, cias: reg.cias.slice() };
+          par = { cvc: reg.agente, rival: reg.rival, cias: reg.cias.slice(),
+                  link_cvc: reg.link_agente, link_rival: reg.link_rival };
       }
       return { voos, frente: placar, cvc: par ? par.cvc : null, rival: par ? par.rival : null,
-               delta: par ? dif(par.cvc, par.rival) : null, cias: par ? par.cias : [] };
+               delta: par ? dif(par.cvc, par.rival) : null, cias: par ? par.cias : [],
+               link_cvc: par ? par.link_cvc : null, link_rival: par ? par.link_rival : null };
     };
 
     const linhas = [...porCia.values()]
@@ -387,6 +414,14 @@ var CVC = (() => {
     return null;
   }
 
+  // Link do botao "Ver oferta" do Kayak (bookingUrl.url, relativo ao site).
+  function linkKayak(op) {
+    if (!op) return null;
+    const b = op.bookingUrl || op.bookingURL || op.deeplink || op.deepLink || op.url;
+    const u = b && typeof b === "object" ? (b.url || b.href) : b;
+    return typeof u === "string" && u ? u : null;
+  }
+
   function agenteKayak(op, provedores) {
     const pi = (op && (op.providerInfo || op.provider)) || {};
     let code = pi.code || pi.providerCode || op.providerCode || pi.id || null;
@@ -453,7 +488,7 @@ var CVC = (() => {
         const v = precoKayak(op), ag = agenteKayak(op, provedores);
         if (v === null || !ag) continue;
         if (!agentes.has(ag.id)) agentes.set(ag.id, ag.nome);
-        pricingOptions.push({ agentIds: [ag.id], price: { amount: v } });
+        pricingOptions.push({ agentIds: [ag.id], price: { amount: v }, url: linkKayak(op) });
       }
       if (!pricingOptions.length) continue;   // anuncio, card patrocinado
       results.push({
@@ -704,7 +739,7 @@ var CVC = (() => {
   return { SEM_CIA, FONTE_PARA_CIA, ciasDoItinerario, contaPorCia, posicoesDoAgente,
            rotasDoLog, consultaLogQuery, agrupaLog, temposPorCia, cfgDaUrl,
            SITES, siteDaUrl, doKayak, AGENCIAS, rotulosDaBusca, rotulaTodas, rotuloAtual,
-           ciaCanonica, motivoSemCvc,
+           ciaCanonica, motivoSemCvc, linkAbsoluto,
            indiceDePlaces, canoniza, consultaMensagensQuery, falhasDasMensagens,
            urlKibana };
 })();

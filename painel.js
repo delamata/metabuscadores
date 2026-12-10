@@ -83,10 +83,10 @@ function veredito(d, rival) {
 function destaque(e) {
   const rival = e.rival || "Player 1";
   const m = e.mesmo_voo || { voos: 0, frente: {} };
-  const lado = (classe, nome, valor, nota) => `<div class="lado ${classe}">
+  const lado = (classe, nome, valor, nota, link) => `<div class="lado ${classe}">
       <div class="rotulo">${esc(nome)}</div>
       <div class="preco">${valor == null ? "—" : brl(valor)}</div>
-      <div class="nota">${nota}</div></div>`;
+      <div class="nota">${nota}</div>${verOferta(link)}</div>`;
   const total = e.total_itinerarios || 0;
   const nota = (n, presente) => (!presente ? "não está nesta busca"
     : `${n} voo${n === 1 ? "" : "s"} · ${total ? pct(n / total) : "—"}`);
@@ -95,9 +95,9 @@ function destaque(e) {
   const duelo = m.voos
     ? `<div class="rotulo mesmo">No mesmo voo${m.cias.length ? ` · ${esc(m.cias.join(" + "))}` : ""}</div>
     <div class="duelo">
-      ${lado("cvc", "CVC", m.cvc, nota(e.itinerarios_do_agente, true))}
+      ${lado("cvc", "CVC", m.cvc, nota(e.itinerarios_do_agente, true), m.link_cvc)}
       <div class="vs">vs</div>
-      ${lado("rival", rival, m.rival, nota(e.itinerarios_do_rival, true))}
+      ${lado("rival", rival, m.rival, nota(e.itinerarios_do_rival, true), m.link_rival)}
     </div>
     ${veredito(m.delta, rival)}
     <div class="frente">${placar(m, rival)}</div>`
@@ -238,6 +238,10 @@ const placar = (m, rival) => (m.voos
   ? `Nos <b>${m.voos}</b> voo(s) que os dois vendem: CVC mais barata em <b>${m.frente.cvc}</b> · ${esc(rival)} em <b>${m.frente.rival}</b>${
     m.frente.empate ? ` · empate em <b>${m.frente.empate}</b>` : ""}` : "");
 
+// Link da oferta no site (o mesmo do botao "Ver oferta"). So http(s).
+const verOferta = (u) => (u && /^https?:\/\//.test(u)
+  ? `<a class="ver-oferta" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Ver oferta ↗</a>` : "");
+
 function cia(l, rival) {
   const m = l.mesmo_voo || { voos: 0, frente: {} };
   // CVC sem voo nesta cia: o motivo no lugar do preco
@@ -246,8 +250,8 @@ function cia(l, rival) {
   const comparacao = m.voos
     ? `<div class="rotulo mesmo">No mesmo voo</div>
     <div class="cia-grade">
-      <div><div class="rotulo">CVC</div><div class="valor">${brl(m.cvc)}${tagDif(m.delta)}</div></div>
-      <div><div class="rotulo rival">${esc(rival)}</div><div class="valor">${brl(m.rival)}</div></div>
+      <div><div class="rotulo">CVC</div><div class="valor">${brl(m.cvc)}${tagDif(m.delta)}</div>${verOferta(m.link_cvc)}</div>
+      <div><div class="rotulo rival">${esc(rival)}</div><div class="valor">${brl(m.rival)}</div>${verOferta(m.link_rival)}</div>
     </div>
     <div class="cia-nota">${placar(m, rival)}</div>`
     : `<div class="cia-nota">${l.menor_agente != null && l.menor_rival != null

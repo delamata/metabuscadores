@@ -49,6 +49,11 @@ numero fixo por agencia (ver abaixo). A Decolar e sempre o Player 1.
    voos que os dois vendem, em quantos cada um e mais barato; e, como
    referencia, o menor preco de cada um na busca (que podem ser voos
    diferentes — era o que o topo mostrava ate a v0.17.0).
+   Embaixo de cada preco do mesmo voo, **Ver oferta ↗** (v0.17.2): o link da
+   oferta como o proprio site entrega (o mesmo do botao "Ver oferta" do Kayak
+   / "Ir ao site" do Skyscanner), aberto numa aba nova. O link vale enquanto a
+   busca do site estiver valida; abrir o link e um clique no metabuscador
+   (conta como clique para a agencia, como no site).
 2. **Precos da busca** — **Concorrente + Barato** e **Concorrente + Caro**: o
    menor e o maior preco da busca inteira, de qualquer agencia, com quem
    ofereceu. O quadro ganha a cor da marca da agencia.
@@ -61,7 +66,8 @@ numero fixo por agencia (ver abaixo). A Decolar e sempre o Player 1.
 5. **Numeros da busca** — voos na busca, 1a posicao da CVC e quantos voos CVC
    no top 10 de Recomendados.
 6. **Por companhia** — CVC x Player 1 **no mesmo voo** daquela companhia
-   (mesma regra do item 1) com a diferenca em % e o frente a frente; abaixo, o
+   (mesma regra do item 1) com a diferenca em %, o link **Ver oferta ↗** de
+   cada um e o frente a frente; abaixo, o
    menor preco de cada um na companhia (podem ser voos diferentes; um voo com
    duas companhias conta nas duas). Tambem a
    cobertura dos dois e o selo de tempo da fonte no ConectaAS (vermelho quando

@@ -22,6 +22,7 @@
     --outra: #9ca3af;
     --bom: #15803d; --bom-f: #dcfce7; --ruim: #b91c1c; --ruim-f: #fee2e2;
     --alerta: #92400e; --alerta-f: #fef3c7; --barra: #e5e7eb;
+    --link: #1d4ed8;
   }
   @media (prefers-color-scheme: dark) {
     :root {
@@ -29,6 +30,7 @@
       --fundo: #14171c; --cartao: #1c2027;
       --bom: #4ade80; --bom-f: #14301f; --ruim: #f87171; --ruim-f: #3a1717;
       --alerta: #fcd34d; --alerta-f: #3a2e12; --barra: #2d333d;
+      --link: #7ab8ff;
     }
   }
   * { box-sizing: border-box; }
@@ -164,6 +166,9 @@
   .destaque .rotulo.mesmo { margin: 0 0 6px; text-align: center; }
   .cia-nota { margin-top: 6px; font-size: 11.5px; color: var(--suave); }
   .cia-nota.suave { color: var(--fraco); }
+  .ver-oferta { display: inline-block; margin-top: 4px; font-size: 11px; font-weight: 600; color: var(--link); text-decoration: none; }
+  .lado .ver-oferta { color: inherit; text-decoration: underline; }
+  .ver-oferta:hover { text-decoration: underline; }
   .valor { font-weight: 600; }
   .valor small { font-weight: 400; color: var(--suave); }
   .cobertura { display: flex; align-items: center; gap: 8px; margin-top: 8px;

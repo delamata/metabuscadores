@@ -335,3 +335,39 @@ test("CVC x Player 1 no mesmo voo (caso LATAM: o menor do Player 1 e de outro vo
   assert.equal(r.mesmo_voo.rival, 2592);
   assert.deepEqual(r.mesmo_voo.cias, ["LATAM Airlines"]);
 });
+
+test("link da oferta no mesmo voo (Kayak bookingUrl e Skyscanner items[].url)", () => {
+  const kayak = CVC.doKayak({
+    status: "complete",
+    results: [
+      { resultId: "k1", legs: [{ segments: [{ airline: { code: "LA", name: "LATAM" } }] }],
+        bookingOptions: [
+          { providerInfo: { code: "CVC", displayName: "CVC" }, displayPrice: { price: 900 },
+            bookingUrl: { url: "/book/flight?code=abc&h=1" } },
+          { providerInfo: { code: "DECOLAR", displayName: "Decolar" }, displayPrice: { price: 950 },
+            bookingUrl: { url: "/book/flight?code=def&h=2" } },
+          { providerInfo: { code: "DECOLAR", displayName: "Decolar" }, displayPrice: { price: 990 },
+            bookingUrl: { url: "/book/flight?code=caro" } },
+        ] },
+    ],
+  });
+  const r = CVC.contaPorCia([kayak], "cvc_", DECOLAR);
+  assert.equal(r.mesmo_voo.link_cvc, "/book/flight?code=abc&h=1");
+  assert.equal(r.mesmo_voo.link_rival, "/book/flight?code=def&h=2");   // o da oferta mais barata
+  assert.equal(r.por_cia[0].mesmo_voo.link_rival, "/book/flight?code=def&h=2");
+  assert.equal(CVC.linkAbsoluto(r.mesmo_voo.link_cvc, "https://www.kayak.com.br/flights/SAO-RIO/2026-09-17"),
+               "https://www.kayak.com.br/book/flight?code=abc&h=1");
+  assert.equal(CVC.linkAbsoluto("javascript:alert(1)", "https://www.kayak.com.br/"), null);
+  assert.equal(CVC.linkAbsoluto(null, "https://www.kayak.com.br/"), null);
+
+  const sky = { itineraries: { context: { status: "complete" },
+    agents: [{ id: "cvc_", name: "CVC" }, { id: "decb", name: "Decolar" }],
+    results: [{ id: "s1", legs: [{ carriers: { marketing: [{ name: "GOL Linhas Aéreas" }] } }],
+      pricingOptions: [
+        { agentIds: ["cvc_"], price: { amount: 500 }, items: [{ url: "/transport_deeplink/cvc" }] },
+        { agentIds: ["decb"], price: { amount: 480 }, items: [{ url: "/transport_deeplink/dec" }] },
+      ] }] } };
+  const s = CVC.contaPorCia([sky], "cvc_", DECOLAR);
+  assert.equal(s.mesmo_voo.link_cvc, "/transport_deeplink/cvc");
+  assert.equal(s.mesmo_voo.link_rival, "/transport_deeplink/dec");
+});

@@ -250,6 +250,12 @@ async function fecha() {
 
   const res = CVC.contaPorCia(meusPayloads, AGENTE, RIVAL);
   res.posicoes = CVC.posicoesDoAgente(meusPayloads, AGENTE);
+  // links "Ver oferta" do mesmo voo: relativos ao site -> endereco completo
+  for (const m of [res.mesmo_voo, ...res.por_cia.map((l) => l.mesmo_voo)]) {
+    if (!m) continue;
+    m.link_cvc = CVC.linkAbsoluto(m.link_cvc, location.href);
+    m.link_rival = CVC.linkAbsoluto(m.link_rival, location.href);
+  }
 
   const routes = CVC.rotasDoLog(meuCfg.origem, meuCfg.destino, meuCfg.ida, meuCfg.volta);
   const desde = new Date(meuT0 - 5000).toISOString().replace(/\.\d+Z$/, "Z");
