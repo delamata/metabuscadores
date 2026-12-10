@@ -112,10 +112,11 @@ var CVC = (() => {
         let d = porCia.get(cia);
         if (!d) {
           d = { cia, voos_agente: 0, voos_busca: 0, menor_agente: null, menor_busca: null,
-                voos_rival: 0, menor_rival: null };
+                voos_rival: 0, menor_rival: null, regs: [] };
           porCia.set(cia, d);
         }
         d.voos_busca += 1;
+        d.regs.push(reg);
         if (reg.rival !== null) {
           d.voos_rival += 1;
           if (d.menor_rival === null || reg.rival < d.menor_rival) d.menor_rival = reg.rival;
@@ -132,10 +133,31 @@ var CVC = (() => {
     // positivo = CVC mais cara, negativo = CVC mais barata
     const dif = (cvc, riv) => (cvc !== null && riv) ? (cvc - riv) / riv * 100 : null;
 
+    // CVC x rival NO MESMO VOO: entre os voos que os dois vendem, o mais
+    // barato da CVC (empate: o de rival mais barato) e o preco do rival nesse
+    // mesmo voo. O "menor de cada" (menor_agente x menor_rival) pode juntar
+    // voos diferentes; este nao.
+    const mesmoVoo = (regs) => {
+      let par = null, voos = 0;
+      const placar = { cvc: 0, rival: 0, empate: 0 };
+      for (const reg of regs) {
+        if (reg.agente === null || reg.rival === null) continue;
+        voos += 1;
+        if (reg.agente < reg.rival) placar.cvc += 1;
+        else if (reg.agente > reg.rival) placar.rival += 1;
+        else placar.empate += 1;
+        if (!par || reg.agente < par.cvc || (reg.agente === par.cvc && reg.rival < par.rival))
+          par = { cvc: reg.agente, rival: reg.rival, cias: reg.cias.slice() };
+      }
+      return { voos, frente: placar, cvc: par ? par.cvc : null, rival: par ? par.rival : null,
+               delta: par ? dif(par.cvc, par.rival) : null, cias: par ? par.cias : [] };
+    };
+
     const linhas = [...porCia.values()]
       .sort((a, b) => (b.voos_agente - a.voos_agente) || (b.voos_busca - a.voos_busca))
-      .map((d) => ({
+      .map(({ regs, ...d }) => ({
         ...d,
+        mesmo_voo: mesmoVoo(regs),
         cobertura: d.voos_busca ? d.voos_agente / d.voos_busca : 0,
         delta: (d.menor_agente !== null && d.menor_busca)
           ? (d.menor_agente - d.menor_busca) / d.menor_busca * 100 : null,
@@ -191,6 +213,8 @@ var CVC = (() => {
       itinerarios_do_rival: doRival,
       menor_rival: menorRival,
       delta_rival: dif(menorAgente, menorRival),
+      // CVC x rival no mesmo voo (busca inteira)
+      mesmo_voo: mesmoVoo(vistos.values()),
       // nos voos que os dois vendem: em quantos cada um e mais barato
       frente_a_frente: frente,
       // todas as agencias, da que tem mais voos para a que tem menos

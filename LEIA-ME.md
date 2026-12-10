@@ -41,11 +41,14 @@ mostra de qual site veio a busca.
 **So a CVC aparece com o nome real.** Cada concorrente vira "Player N", com
 numero fixo por agencia (ver abaixo). A Decolar e sempre o Player 1.
 
-1. **CVC x Player 1** (Decolar) — no topo, lado a lado: o menor preco
-   da CVC e o do Player 1 na busca, e a diferenca em % ("CVC 1,6% mais
-   barata que o Player 1"). A % e sobre o preco do concorrente:
+1. **CVC x Player 1** (Decolar) — no topo, lado a lado, **no mesmo voo**:
+   entre os voos que os dois vendem, o mais barato da CVC e o preco do
+   Player 1 nesse mesmo voo, e a diferenca em % ("CVC 1,5% mais barata que o
+   Player 1"). A % e sobre o preco do concorrente:
    `(CVC - concorrente) / concorrente`. Logo abaixo, o **frente a frente**: nos
-   voos que os dois vendem, em quantos cada um e mais barato.
+   voos que os dois vendem, em quantos cada um e mais barato; e, como
+   referencia, o menor preco de cada um na busca (que podem ser voos
+   diferentes — era o que o topo mostrava ate a v0.17.0).
 2. **Precos da busca** — **Concorrente + Barato** e **Concorrente + Caro**: o
    menor e o maior preco da busca inteira, de qualquer agencia, com quem
    ofereceu. O quadro ganha a cor da marca da agencia.
@@ -57,7 +60,10 @@ numero fixo por agencia (ver abaixo). A Decolar e sempre o Player 1.
    oferta, e quantos voos. Tambem **top 10 players** + CVC.
 5. **Numeros da busca** — voos na busca, 1a posicao da CVC e quantos voos CVC
    no top 10 de Recomendados.
-6. **Por companhia** — menor preco CVC x Player 1, a diferenca em %, a
+6. **Por companhia** — CVC x Player 1 **no mesmo voo** daquela companhia
+   (mesma regra do item 1) com a diferenca em % e o frente a frente; abaixo, o
+   menor preco de cada um na companhia (podem ser voos diferentes; um voo com
+   duas companhias conta nas duas). Tambem a
    cobertura dos dois e o selo de tempo da fonte no ConectaAS (vermelho quando
    deu timeout). As companhias aereas (LATAM, GOL, Azul...) aparecem pelo nome.
    **Quando a CVC nao retorna numa companhia**, o painel diz por que
@@ -146,8 +152,9 @@ total e as ultimas 5, e tem:
   Player 2 (Zupper), Concorrente + Barato (preco e quem), Concorrente + Caro
   (preco e quem), frente a frente (voos CVC mais barata, Player 1 mais
   barato, empatados), 1a posicao CVC, CVC no top 10, Agencias na busca, Melhor
-  preco por concorrente, Cobertura por agencia, Cias sem CVC (motivo) e Busca
-  completa. Coberturas sao
+  preco por concorrente, Cobertura por agencia, Cias sem CVC (motivo), Busca
+  completa e, no fim (v0.17.1), Preco CVC (mesmo voo), Preco Player 1 (mesmo
+  voo), %Variacao (mesmo voo) e Cia (mesmo voo). Coberturas sao
   calculadas na exportacao; buscas gravadas antes desta versao saem com as
   colunas novas vazias.
 - **Limpar historico** — pede dois cliques.

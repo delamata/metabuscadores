@@ -25,6 +25,11 @@ var HIST = (() => {
       preco_decolar: res.menor_rival ?? null,
       // (CVC - Decolar) / Decolar: positivo = CVC mais cara
       variacao_pct: arred2(res.delta_rival),
+      // CVC x Decolar no MESMO voo (o mais barato da CVC entre os que os dois vendem)
+      mesmo_voo_cvc: (res.mesmo_voo || {}).cvc ?? null,
+      mesmo_voo_decolar: (res.mesmo_voo || {}).rival ?? null,
+      mesmo_voo_pct: arred2((res.mesmo_voo || {}).delta),
+      mesmo_voo_cia: ((res.mesmo_voo || {}).cias || []).join(" + ") || null,
       voos_cvc: res.itinerarios_do_agente ?? null,
       voos_decolar: res.itinerarios_do_rival ?? null,
       voos_busca: res.total_itinerarios ?? null,
@@ -119,6 +124,12 @@ var HIST = (() => {
     // "GOL: Fonte SGOL deu timeout em 6.000 ms no ConectaAS... | LATAM: ..."
     ["Cias sem CVC (motivo)", (l) => (l.sem_cvc || []).map((x) => `${x.cia}: ${x.motivo}`).join(" | ")],
     ["Busca completa", (l) => (l.busca_completa ? "sim" : "não")],
+    // no fim, para nao deslocar as colunas que ja existiam (v0.18.0):
+    // mesmo voo: o mais barato da CVC entre os que os dois vendem, e o Player 1 nele
+    ["Preço CVC (mesmo voo)", (l) => num(l.mesmo_voo_cvc, 2)],
+    ["Preço Player 1 (mesmo voo)", (l) => num(l.mesmo_voo_decolar, 2)],
+    ["%Variação (mesmo voo)", (l) => num(l.mesmo_voo_pct, 2)],
+    ["Cia (mesmo voo)", (l) => l.mesmo_voo_cia],
   ];
 
   // % dos voos da busca em que a agencia tem oferta; sem total, vazio

@@ -329,6 +329,7 @@ async function fecha() {
     menor_rival: res.menor_rival,
     delta_rival: res.delta_rival,
     frente_a_frente: res.frente_a_frente,
+    mesmo_voo: res.mesmo_voo,
     por_agente: CVC.rotulaTodas(res.por_agente, rotulos),
     menor_geral: { valor: res.menor_geral.valor, agencias: CVC.rotulaTodas(res.menor_geral.agencias, rotulos) },
     maior_geral: { valor: res.maior_geral.valor, agencias: CVC.rotulaTodas(res.maior_geral.agencias, rotulos) },

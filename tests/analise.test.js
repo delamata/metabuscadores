@@ -300,3 +300,38 @@ test("motivo de a CVC nao retornar numa companhia", () => {
   assert.equal(m({ cia: "Copa Airlines" }).codigo, "sem_fonte");
   assert.deepEqual(m({}), { codigo: "nao_consultada", texto: "Fonte SGOL não aparece no log desta busca — não foi consultada." });
 });
+
+test("CVC x Player 1 no mesmo voo (caso LATAM: o menor do Player 1 e de outro voo)", () => {
+  const pl = {
+    itineraries: {
+      context: { status: "complete" },
+      agents: [{ id: "cvc_", name: "CVC" }, { id: "decb", name: "Decolar" }],
+      results: [
+        itin("v1", ["LATAM Airlines"], [[["cvc_"], 2552.59], [["decb"], 2592]]),   // o voo da imagem
+        itin("v2", ["LATAM Airlines"], [[["decb"], 2028]]),                        // so o Player 1
+        itin("v3", ["LATAM Airlines"], [[["cvc_"], 2700], [["decb"], 2650]]),
+        itin("v4", ["LATAM Airlines", "GOL Linhas Aéreas"], [[["cvc_"], 2500]]),   // combinado, so a CVC
+      ],
+    },
+  };
+  const r = CVC.contaPorCia([pl], "cvc_", DECOLAR);
+  const latam = r.por_cia.find((l) => l.cia === "LATAM Airlines");
+  // o "menor de cada" junta voos diferentes (como no painel antigo)
+  assert.equal(latam.menor_rival, 2028);
+  // no mesmo voo: o mais barato da CVC entre os que os dois vendem (v1) e o Player 1 nele
+  assert.equal(latam.mesmo_voo.cvc, 2552.59);
+  assert.equal(latam.mesmo_voo.rival, 2592);
+  assert.ok(Math.abs(latam.mesmo_voo.delta - (2552.59 - 2592) / 2592 * 100) < 1e-9);   // -1,5%
+  assert.equal(latam.mesmo_voo.voos, 2);
+  assert.deepEqual(latam.mesmo_voo.frente, { cvc: 1, rival: 1, empate: 0 });
+  assert.equal(latam.regs, undefined);   // auxiliar nao vaza no resultado
+  // GOL: so o voo combinado, que o Player 1 nao vende
+  const gol = r.por_cia.find((l) => l.cia === "GOL Linhas Aéreas");
+  assert.equal(gol.mesmo_voo.voos, 0);
+  assert.equal(gol.mesmo_voo.cvc, null);
+  assert.equal(gol.mesmo_voo.delta, null);
+  // busca inteira
+  assert.equal(r.mesmo_voo.cvc, 2552.59);
+  assert.equal(r.mesmo_voo.rival, 2592);
+  assert.deepEqual(r.mesmo_voo.cias, ["LATAM Airlines"]);
+});

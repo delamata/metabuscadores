@@ -82,27 +82,34 @@ function veredito(d, rival) {
 
 function destaque(e) {
   const rival = e.rival || "Player 1";
+  const m = e.mesmo_voo || { voos: 0, frente: {} };
   const lado = (classe, nome, valor, nota) => `<div class="lado ${classe}">
       <div class="rotulo">${esc(nome)}</div>
       <div class="preco">${valor == null ? "—" : brl(valor)}</div>
       <div class="nota">${nota}</div></div>`;
-  const f = e.frente_a_frente || { cvc: 0, rival: 0, empate: 0 };
-  const disputados = f.cvc + f.rival + f.empate;
-  const frente = disputados
-    ? `<div class="frente">Nos ${disputados} voo(s) que os dois vendem:
-       CVC mais barata em <b>${f.cvc}</b> · ${esc(rival)} em <b>${f.rival}</b>
-       ${f.empate ? `· empate em <b>${f.empate}</b>` : ""}</div>` : "";
   const total = e.total_itinerarios || 0;
   const nota = (n, presente) => (!presente ? "não está nesta busca"
     : `${n} voo${n === 1 ? "" : "s"} · ${total ? pct(n / total) : "—"}`);
-  return `<div class="cartao destaque">
+  const menores = `<div class="frente">Menor de cada um na busca${m.voos ? " (podem ser voos diferentes)" : ""}:
+      CVC <b>${brl(e.menor_agente)}</b> · ${esc(rival)} <b>${brl(e.menor_rival)}</b></div>`;
+  const duelo = m.voos
+    ? `<div class="rotulo mesmo">No mesmo voo${m.cias.length ? ` · ${esc(m.cias.join(" + "))}` : ""}</div>
     <div class="duelo">
+      ${lado("cvc", "CVC", m.cvc, nota(e.itinerarios_do_agente, true))}
+      <div class="vs">vs</div>
+      ${lado("rival", rival, m.rival, nota(e.itinerarios_do_rival, true))}
+    </div>
+    ${veredito(m.delta, rival)}
+    <div class="frente">${placar(m, rival)}</div>`
+    : `<div class="duelo">
       ${lado("cvc", "CVC", e.menor_agente, nota(e.itinerarios_do_agente, e.menor_agente != null))}
       <div class="vs">vs</div>
       ${lado("rival", rival, e.menor_rival, nota(e.itinerarios_do_rival, e.rival_participa_da_busca))}
     </div>
-    ${veredito(e.delta_rival, rival)}
-    ${frente}
+    <div class="frente">Nenhum voo é vendido pelos dois — sem comparação no mesmo voo.</div>`;
+  return `<div class="cartao destaque">
+    ${duelo}
+    ${m.voos ? menores : ""}
   </div>
   ${extremos(e)}
   ${melhoresPrecos(e)}
@@ -225,19 +232,34 @@ function seloTempo(l) {
   return "";
 }
 
+const tagDif = (d) => (d == null ? "" : ` <span class="tag ${d <= 0 ? "bom" : "ruim"}">${dif(d)}</span>`);
+// placar nos voos que os dois vendem
+const placar = (m, rival) => (m.voos
+  ? `Nos <b>${m.voos}</b> voo(s) que os dois vendem: CVC mais barata em <b>${m.frente.cvc}</b> · ${esc(rival)} em <b>${m.frente.rival}</b>${
+    m.frente.empate ? ` · empate em <b>${m.frente.empate}</b>` : ""}` : "");
+
 function cia(l, rival) {
-  const difer = l.delta_rival == null ? ""
-    : ` <span class="tag ${l.delta_rival <= 0 ? "bom" : "ruim"}">${dif(l.delta_rival)}</span>`;
+  const m = l.mesmo_voo || { voos: 0, frente: {} };
   // CVC sem voo nesta cia: o motivo no lugar do preco
   const semCvc = l.motivo_sem_cvc
     ? `<div class="sem-cvc"><b>CVC não retornou nesta companhia</b><br>${esc(l.motivo_sem_cvc.texto)}</div>` : "";
+  const comparacao = m.voos
+    ? `<div class="rotulo mesmo">No mesmo voo</div>
+    <div class="cia-grade">
+      <div><div class="rotulo">CVC</div><div class="valor">${brl(m.cvc)}${tagDif(m.delta)}</div></div>
+      <div><div class="rotulo rival">${esc(rival)}</div><div class="valor">${brl(m.rival)}</div></div>
+    </div>
+    <div class="cia-nota">${placar(m, rival)}</div>`
+    : `<div class="cia-nota">${l.menor_agente != null && l.menor_rival != null
+        ? `Nenhum voo desta cia é vendido pelos dois — sem comparação no mesmo voo.`
+        : `Sem comparação: ${l.menor_agente == null ? "a CVC" : esc(rival)} não tem voo nesta cia.`}</div>`;
+  const menores = `<div class="cia-nota suave">Menor de cada um na cia${m.voos ? " (podem ser voos diferentes)" : ""}:
+      CVC ${brl(l.menor_agente)} · ${esc(rival)} ${brl(l.menor_rival)}</div>`;
   return `<div class="cia">
     <div class="cia-topo"><span class="cia-nome">${esc(l.cia)}</span>${seloTempo(l)}</div>
     ${semCvc}
-    <div class="cia-grade">
-      <div><div class="rotulo">CVC</div><div class="valor">${brl(l.menor_agente)}${difer}</div></div>
-      <div><div class="rotulo rival">${esc(rival)}</div><div class="valor">${brl(l.menor_rival)}</div></div>
-    </div>
+    ${comparacao}
+    ${menores}
     <div class="cia-cob"><span class="suave">Cobertura · ${l.voos_busca} voos</span>
       ${barraDupla(l.voos_agente, l.voos_rival || 0, l.voos_busca, rival)}
       <div class="numeros-cob"><span><b>${l.voos_agente}</b> CVC</span>
