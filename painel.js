@@ -94,6 +94,7 @@ function destaque(e) {
       CVC <b>${brl(e.menor_agente)}</b> · ${esc(rival)} <b>${brl(e.menor_rival)}</b></div>`;
   const duelo = m.voos
     ? `<div class="rotulo mesmo">No mesmo voo${m.cias.length ? ` · ${esc(m.cias.join(" + "))}` : ""}</div>
+    <div class="card-linha">${verCard(m, e.site_nome || "site")}</div>
     <div class="duelo">
       ${lado("cvc", "CVC", m.cvc, nota(e.itinerarios_do_agente, true), m.link_cvc)}
       <div class="vs">vs</div>
@@ -242,13 +243,40 @@ const placar = (m, rival) => (m.voos
 const verOferta = (u) => (u && /^https?:\/\//.test(u)
   ? `<a class="ver-oferta" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Ver oferta ↗</a>` : "");
 
-function cia(l, rival) {
+// Onde a oferta esta no site: Skyscanner abre a pagina do voo (config);
+// Kayak rola a aba ate o card e o destaca.
+function verCard(m, site) {
+  if (m.link_card && /^https?:\/\//.test(m.link_card))
+    return `<a class="ver-card" href="${esc(m.link_card)}" target="_blank" rel="noopener noreferrer">Ver card no ${esc(site)} ↗</a>`;
+  if (m.card_na_aba && m.id)
+    return `<button class="ver-card" data-card="${esc(m.id)}">Ver card no ${esc(site)}</button>`;
+  return "";
+}
+
+async function mostraCard(botao) {
+  const texto = botao.textContent;
+  try {
+    const [aba] = await chrome.tabs.query({ active: true, currentWindow: true });
+    const r = await chrome.tabs.sendMessage(aba.id, { tipo: "card", id: botao.dataset.card }, { frameId: 0 });
+    botao.textContent = r && r.ok ? "Card destacado na página"
+      : "Card não está na página — clique em \"Mostrar mais resultados\" no site";
+  } catch (e) {
+    botao.textContent = "A aba não respondeu — volte para a aba da busca";
+  }
+  setTimeout(() => { botao.textContent = texto; }, 4000);
+}
+document.addEventListener("click", (ev) => {
+  const b = ev.target.closest && ev.target.closest("button.ver-card");
+  if (b) mostraCard(b);
+});
+
+function cia(l, rival, site) {
   const m = l.mesmo_voo || { voos: 0, frente: {} };
   // CVC sem voo nesta cia: o motivo no lugar do preco
   const semCvc = l.motivo_sem_cvc
     ? `<div class="sem-cvc"><b>CVC não retornou nesta companhia</b><br>${esc(l.motivo_sem_cvc.texto)}</div>` : "";
   const comparacao = m.voos
-    ? `<div class="rotulo mesmo">No mesmo voo</div>
+    ? `<div class="rotulo mesmo">No mesmo voo ${verCard(m, site)}</div>
     <div class="cia-grade">
       <div><div class="rotulo">CVC</div><div class="valor">${brl(m.cvc)}${tagDif(m.delta)}</div>${verOferta(m.link_cvc)}</div>
       <div><div class="rotulo rival">${esc(rival)}</div><div class="valor">${brl(m.rival)}</div>${verOferta(m.link_rival)}</div>
@@ -381,7 +409,7 @@ function pronto(e) {
     + destaque(e)
     + kpis(e)
     + `<h2>Por companhia</h2><div class="cartao">${
-        (e.por_cia || []).map((l) => cia(l, e.rival || "Player 1")).join("") || '<span class="fraco">Nenhum itinerário.</span>'}</div>`
+        (e.por_cia || []).map((l) => cia(l, e.rival || "Player 1", e.site_nome || "site")).join("") || '<span class="fraco">Nenhum itinerário.</span>'}</div>`
     + posicoes(e.posicoes)
     + combinadas(e.combinadas)
     + `<h2>Detalhes</h2>` + log(e);

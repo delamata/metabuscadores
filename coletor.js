@@ -174,6 +174,24 @@ chrome.runtime.onMessage.addListener((msg, _rem, responde) => {
   return false;
 });
 
+// Pedido do painel: rolar ate o card de um voo na pagina aberta e destaca-lo
+// (Kayak: cada card tem data-resultid = resultId do poll). So mexe na tela;
+// nenhuma requisicao nova.
+chrome.runtime.onMessage.addListener((msg, _rem, responde) => {
+  if (!msg || msg.tipo !== "card" || window.top !== window) return false;
+  const id = String(msg.id || "");
+  const q = (a) => document.querySelector(`[${a}="${CSS.escape(id)}"]`);
+  const card = id && (q("data-resultid") || q("data-result-id") || q("data-id"));
+  if (!card) { responde({ ok: false }); return false; }
+  card.scrollIntoView({ behavior: "smooth", block: "center" });
+  const antes = card.style.outline, antesOff = card.style.outlineOffset;
+  card.style.outline = "3px solid #ffe000";
+  card.style.outlineOffset = "2px";
+  setTimeout(() => { card.style.outline = antes; card.style.outlineOffset = antesOff; }, 4000);
+  responde({ ok: true });
+  return false;
+});
+
 function recebe(payload, quando, bytes, url, metodo) {
   const novo = CVC.cfgDaUrl(location.href);
   if (!novo) return;
@@ -255,6 +273,8 @@ async function fecha() {
     if (!m) continue;
     m.link_cvc = CVC.linkAbsoluto(m.link_cvc, location.href);
     m.link_rival = CVC.linkAbsoluto(m.link_rival, location.href);
+    m.link_card = CVC.linkDoCard(location.href, m.id);
+    m.card_na_aba = SITE === "kayak" && !!m.id;
   }
 
   const routes = CVC.rotasDoLog(meuCfg.origem, meuCfg.destino, meuCfg.ida, meuCfg.volta);

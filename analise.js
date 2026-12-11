@@ -59,6 +59,19 @@ var CVC = (() => {
     } catch (e) { return null; }
   }
 
+  // Link do CARD do voo no proprio site (onde a oferta aparece).
+  // Skyscanner: a pagina do itinerario, .../<rota>/<datas>/config/<id do voo>,
+  // com todas as agencias daquele voo. Kayak nao tem endereco por voo: o
+  // painel pede a aba para rolar ate o card (data-resultid) — ver coletor.js.
+  function linkDoCard(href, id) {
+    if (!id || siteDaUrl(href) !== "skyscanner") return null;
+    let u;
+    try { u = new URL(href); } catch (e) { return null; }
+    if (!RE_ROTA.test(u.pathname)) return null;
+    const base = u.pathname.replace(/\/config\/.*$/, "").replace(/\/+$/, "");
+    return `${u.origin}${base}/config/${encodeURIComponent(id)}${u.search}`;
+  }
+
   function contaPorCia(payloads, agente, rival) {
     const vistos = new Map();
     const agentesNomes = {};
@@ -79,7 +92,7 @@ var CVC = (() => {
         let reg = vistos.get(rid);
         if (!reg) {
           reg = { cias: ciasDoItinerario(r), agente: null, geral, precos: {}, maiores: {}, rival: null,
-                  links: {}, link_agente: null, link_rival: null };
+                  links: {}, link_agente: null, link_rival: null, id: rid };
           vistos.set(rid, reg);
         }
         reg.geral = Math.min(reg.geral, geral);
@@ -173,11 +186,12 @@ var CVC = (() => {
         else placar.empate += 1;
         if (!par || reg.agente < par.cvc || (reg.agente === par.cvc && reg.rival < par.rival))
           par = { cvc: reg.agente, rival: reg.rival, cias: reg.cias.slice(),
-                  link_cvc: reg.link_agente, link_rival: reg.link_rival };
+                  link_cvc: reg.link_agente, link_rival: reg.link_rival, id: reg.id };
       }
       return { voos, frente: placar, cvc: par ? par.cvc : null, rival: par ? par.rival : null,
                delta: par ? dif(par.cvc, par.rival) : null, cias: par ? par.cias : [],
-               link_cvc: par ? par.link_cvc : null, link_rival: par ? par.link_rival : null };
+               link_cvc: par ? par.link_cvc : null, link_rival: par ? par.link_rival : null,
+               id: par ? par.id : null };
     };
 
     const linhas = [...porCia.values()]
@@ -739,7 +753,7 @@ var CVC = (() => {
   return { SEM_CIA, FONTE_PARA_CIA, ciasDoItinerario, contaPorCia, posicoesDoAgente,
            rotasDoLog, consultaLogQuery, agrupaLog, temposPorCia, cfgDaUrl,
            SITES, siteDaUrl, doKayak, AGENCIAS, rotulosDaBusca, rotulaTodas, rotuloAtual,
-           ciaCanonica, motivoSemCvc, linkAbsoluto,
+           ciaCanonica, motivoSemCvc, linkAbsoluto, linkDoCard,
            indiceDePlaces, canoniza, consultaMensagensQuery, falhasDasMensagens,
            urlKibana };
 })();

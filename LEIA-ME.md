@@ -54,6 +54,12 @@ numero fixo por agencia (ver abaixo). A Decolar e sempre o Player 1.
    / "Ir ao site" do Skyscanner), aberto numa aba nova. O link vale enquanto a
    busca do site estiver valida; abrir o link e um clique no metabuscador
    (conta como clique para a agencia, como no site).
+   Acima dos precos, **Ver card no Skyscanner/Kayak** (v0.17.3): onde esse
+   voo aparece no site. No Skyscanner abre a pagina do voo
+   (`.../config/<id do voo>`, com todas as agencias); no Kayak, que nao tem
+   endereco por voo, a aba da busca rola ate o card e ele fica destacado em
+   amarelo por 4 s (se o card ainda nao foi carregado, clique em "Mostrar
+   mais resultados" no site e tente de novo). Nenhuma busca nova.
 2. **Precos da busca** — **Concorrente + Barato** e **Concorrente + Caro**: o
    menor e o maior preco da busca inteira, de qualquer agencia, com quem
    ofereceu. O quadro ganha a cor da marca da agencia.

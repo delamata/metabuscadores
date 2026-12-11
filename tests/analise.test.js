@@ -371,3 +371,21 @@ test("link da oferta no mesmo voo (Kayak bookingUrl e Skyscanner items[].url)", 
   assert.equal(s.mesmo_voo.link_cvc, "/transport_deeplink/cvc");
   assert.equal(s.mesmo_voo.link_rival, "/transport_deeplink/dec");
 });
+
+test("link do card do voo no site (Skyscanner config; Kayak sem endereco)", () => {
+  const sky = { itineraries: { context: { status: "complete" },
+    agents: [{ id: "cvc_", name: "CVC" }, { id: "decb", name: "Decolar" }],
+    results: [{ id: "13870-2612200600--32593-0-12712-2612200710|12712-2612271800--32593-0-13870-2612271910",
+      legs: [{ carriers: { marketing: [{ name: "GOL Linhas Aéreas" }] } }],
+      pricingOptions: [{ agentIds: ["cvc_"], price: { amount: 500 } }, { agentIds: ["decb"], price: { amount: 480 } }] }] } };
+  const r = CVC.contaPorCia([sky], "cvc_", DECOLAR);
+  const id = r.mesmo_voo.id;
+  assert.equal(id, "13870-2612200600--32593-0-12712-2612200710|12712-2612271800--32593-0-13870-2612271910");
+  assert.equal(r.por_cia[0].mesmo_voo.id, id);
+  assert.equal(CVC.linkDoCard("https://www.skyscanner.com.br/transporte/passagens-aereas/saoa/rioa/261220/261227/?adultsv2=1&cabinclass=economy", id),
+    "https://www.skyscanner.com.br/transporte/passagens-aereas/saoa/rioa/261220/261227/config/"
+    + "13870-2612200600--32593-0-12712-2612200710%7C12712-2612271800--32593-0-13870-2612271910?adultsv2=1&cabinclass=economy");
+  assert.equal(CVC.linkDoCard("https://www.kayak.com.br/flights/SAO-RIO/2026-12-20", "r1"), null);
+  assert.equal(CVC.linkDoCard("https://www.skyscanner.com.br/transporte/passagens-aereas/saoa/rioa/261220/", null), null);
+  assert.equal(r.mesmo_voo.voos, 1);
+});
